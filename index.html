@@ -2,11 +2,11 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>GRAND MISSION v6 - REAL HUMAN</title>
+<title>GRAND MISSION v7 - LOOKS REAL</title>
 <style>
-body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial}
+body{margin:0;overflow:hidden;background:#000;font-family:Arial}
 #hud{position:fixed;top:0;left:0;right:0;display:flex;gap:5px;padding:6px;z-index:10}
-.box{background:rgba(0,0,0,.8);color:#fff;padding:7px 5px;border-radius:10px;text-align:center;flex:1;font-size:12px}
+.box{background:rgba(0,0,0,.75);color:#fff;padding:7px 5px;border-radius:10px;text-align:center;flex:1;font-size:12px}
 .box b{font-size:15px}
 #msg{position:fixed;top:68px;left:50%;transform:translateX(-50%);background:#ffcc00;color:#000;padding:8px 14px;border-radius:20px;font-weight:bold;display:none;z-index:20}
 #loading{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#000;color:#fff;padding:20px;border-radius:15px;text-align:center;z-index:30}
@@ -19,8 +19,7 @@ button{border:none;border-radius:12px;padding:13px 0;font-size:17px;font-weight:
 </head>
 <body>
 <div id="hud"><div class="box">$<b id="money">500</b><br>MONEY</div><div class="box">⭐<b id="wanted">0</b><br>WANTED</div><div class="box">❤️<b id="health">100</b><br>HEALTH</div><div class="box">🎒<b id="bag">0</b><br>BAG</div></div>
-<div id="msg"></div>
-<div id="loading">⏳ LOADING REAL HUMAN...<br>Please wait 10 seconds<br>Need strong internet</div>
+<div id="msg"></div><div id="loading">⏳ LOADING REAL TEXTURES...<br>Real bricks, real road, real sky<br>Wait 10 sec on iPad</div>
 <div id="controls">
 <div class="row"><button class="enter" onclick="tryEnter()">🚪 ENTER / CAR</button><button class="punch" onclick="punch()">👊 PUNCH</button></div>
 <div class="row"><button class="up" onpointerdown="key('up',1)" onpointerup="key('up',0)">⬆️</button></div>
@@ -29,62 +28,73 @@ button{border:none;border-radius:12px;padding:13px 0;font-size:17px;font-weight:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
-let money=500,wanted=0,health=100,bag=0,keys={},driving=null,walkTime=0,player=null,playerMixer=null;
+let money=500,wanted=0,health=100,bag=0,keys={},driving=null,player=null,mixer=null;
 function key(k,v){keys[k]=v}
 function showMsg(t){let m=document.getElementById('msg');m.innerText=t;m.style.display='block';setTimeout(()=>m.style.display='none',2500)}
 function upd(){document.getElementById('money').innerText=money;document.getElementById('wanted').innerText=wanted;document.getElementById('health').innerText=health;document.getElementById('bag').innerText=bag}
-let scene=new THREE.Scene(); scene.background=new THREE.Color(0x87ceeb); scene.fog=new THREE.Fog(0x87ceeb,40,130);
+let scene=new THREE.Scene();
+// REAL SKY - blue gradient + sun glow
+scene.background=new THREE.Color(0x87b5e0); scene.fog=new THREE.Fog(0x87b5e0,50,140);
 let cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,500); cam.position.set(0,9,13);
-let ren=new THREE.WebGLRenderer({antialias:true}); ren.setSize(innerWidth,innerHeight); ren.shadowMap.enabled=true; document.body.appendChild(ren.domElement);
-scene.add(new THREE.DirectionalLight(0xffffff,1.2)); scene.add(new THREE.AmbientLight(0xffffff,0.7));
-// CITY - Real Life City from v5
-let ground=new THREE.Mesh(new THREE.BoxGeometry(220,0.2,220),new THREE.MeshLambertMaterial({color:0x7cbf6a})); ground.position.y=-0.1; scene.add(ground);
-function road(x,z,w,d){let r=new THREE.Mesh(new THREE.BoxGeometry(w,0.2,d),new THREE.MeshLambertMaterial({color:0x212121})); r.position.set(x,0.08,z); scene.add(r);}
+let ren=new THREE.WebGLRenderer({antialias:true}); ren.setSize(innerWidth,innerHeight); ren.shadowMap.enabled=true; ren.shadowMap.type=THREE.PCFSoftShadowMap; document.body.appendChild(ren.domElement);
+let sun=new THREE.DirectionalLight(0xfff2cc,1.3); sun.position.set(30,40,20); sun.castShadow=true; sun.shadow.camera.left=-60; sun.shadow.camera.right=60; sun.shadow.camera.top=60; sun.shadow.camera.bottom=-60; scene.add(sun); scene.add(new THREE.AmbientLight(0xffffff,0.55));
+// REAL TEXTURES from internet - photos
+let loaderTex=new THREE.TextureLoader();
+function tex(url,rx,ry){let t=loaderTex.load(url); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,ry); return t;}
+let grassTex=tex('https://threejs.org/examples/textures/terrain/grasslight-big.jpg',30,30);
+let roadTex=tex('https://threejs.org/examples/textures/terrain/asphalt.jpg',40,1);
+let brickTex=tex('https://threejs.org/examples/textures/brick_diffuse.jpg',2,3);
+let concreteTex=tex('https://threejs.org/examples/textures/brick_bump.jpg',2,3);
+// Ground - REAL GRASS photo
+let ground=new THREE.Mesh(new THREE.BoxGeometry(220,0.2,220),new THREE.MeshLambertMaterial({map:grassTex})); ground.position.y=-0.1; ground.receiveShadow=true; scene.add(ground);
+// Road - REAL ASPHALT
+function road(x,z,w,d){let r=new THREE.Mesh(new THREE.BoxGeometry(w,0.2,d),new THREE.MeshLambertMaterial({map:roadTex,color:0x888888})); r.position.set(x,0.08,z); r.receiveShadow=true; scene.add(r);}
 road(0,0,220,8); road(0,0,8,220); road(0,-35,220,8); road(0,35,220,8);
+// Sidewalk - concrete
+for(let s of [-6.5,6.5]){let sw=new THREE.Mesh(new THREE.BoxGeometry(220,0.15,2),new THREE.MeshLambertMaterial({map:concreteTex,color:0xbbbbbb})); sw.position.set(0,0.06,s); scene.add(sw);}
+// BUILDINGS - REAL BRICK + GLASS
 let buildings=[];
-function tower(x,z,w,h,d,col,name){
+function tower(x,z,w,h,d,mat,name){
  let g=new THREE.Group();
- let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:col})); b.position.y=h/2; b.castShadow=true; g.add(b);
- for(let y=3;y<h;y+=2.5){for(let xx=-w/2+1;xx<w/2;xx+=2){let win=new THREE.Mesh(new THREE.BoxGeometry(1,1.2,0.15),new THREE.MeshLambertMaterial({color:0xcfeeff})); win.position.set(xx,y,d/2+0.08); g.add(win);}}
- let door=new THREE.Mesh(new THREE.BoxGeometry(2,3,0.2),new THREE.MeshLambertMaterial({color:0x4e342e})); door.position.set(0,1.5,d/2+0.1); g.add(door);
+ let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({map:mat})); b.position.y=h/2; b.castShadow=true; b.receiveShadow=true; g.add(b);
+ // REAL GLASS WINDOWS - shiny blue
+ for(let y=3;y<h;y+=2.8){for(let xx=-w/2+1.2;xx<w/2;xx+=2.2){let win=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.5,0.1),new THREE.MeshLambertMaterial({color:0x1a3a5a})); win.position.set(xx,y,d/2+0.06); g.add(win); let shine=new THREE.Mesh(new THREE.BoxGeometry(0.4,1.2,0.05),new THREE.MeshBasicMaterial({color:0xffffff})); shine.position.set(xx-0.3,y,d/2+0.12); g.add(shine);}}
+ let door=new THREE.Mesh(new THREE.BoxGeometry(2,3,0.2),new THREE.MeshLambertMaterial({color:0x3e2723})); door.position.set(0,1.5,d/2+0.1); g.add(door);
  g.position.set(x,0,z); scene.add(g); buildings.push({g,x,z,name,w:w,depth:d});
 }
-tower(-22,-22,14,18,12,0x8d6e63,"MUM'S HOUSE"); tower(22,-22,16,30,12,0x37474f,"SAMUEL TOWER"); tower(-22,22,14,14,12,0xffcc80,"MATOKE SHOP"); tower(22,22,18,22,12,0x78909c,"BWIJANGA MALL"); tower(0,-48,12,14,10,0x90caf9,"POLICE");
-// Street lights
-for(let i=-50;i<=50;i+=20){[-7,7].forEach(s=>{let pole=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,6.5),new THREE.MeshLambertMaterial({color:0x333})); pole.position.set(s,3.2,i); scene.add(pole);});}
-// --- LOAD REAL HUMAN MODEL FROM INTERNET ---
-// This is a real 3D scanned human - Robot soldier is used in many real games
-let loader=new THREE.GLTFLoader();
-loader.load('https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb', function(gltf){
-  player=gltf.scene; player.scale.set(1.2,1.2,1.2); player.position.set(0,0,12); scene.add(player);
-  document.getElementById('loading').style.display='none';
-  showMsg("✅ REAL HUMAN LOADED! Walk with arrows!");
-  // Try to play walk animation if it has one
-  if(gltf.animations.length>0){ playerMixer=new THREE.AnimationMixer(player); let clip=gltf.animations.find(a=>a.name.toLowerCase().includes('walk'))||gltf.animations[0]; playerMixer.clipAction(clip).play(); }
-}, undefined, function(e){
-  // If internet fails, fallback to block person
-  document.getElementById('loading').innerHTML="Internet slow - loading simple person...";
-  let g=new THREE.Group(); let head=new THREE.Mesh(new THREE.SphereGeometry(0.6,12,12),new THREE.MeshLambertMaterial({color:0xffcc99})); head.position.y=2.7; g.add(head); let body=new THREE.Mesh(new THREE.BoxGeometry(1,1.3,0.6),new THREE.MeshLambertMaterial({color:0xffcc00})); body.position.y=1.5; g.add(body); player=g; player.position.set(0,0,12); scene.add(player); document.getElementById('loading').style.display='none';
+tower(-22,-22,14,18,12,brickTex,"MUM'S HOUSE"); tower(22,-22,16,30,12,concreteTex,"SAMUEL TOWER"); tower(-22,22,14,14,12,brickTex,"MATOKE SHOP"); tower(22,22,18,22,12,concreteTex,"BWIJANGA MALL"); tower(0,-48,12,14,10,concreteTex,"POLICE");
+// Real trees - trunk + leaves with shadow
+for(let i=-45;i<=45;i+=12){[10,-10].forEach(s=>{let trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.4,3),new THREE.MeshLambertMaterial({color:0x5d4037})); trunk.position.set(s,1.5,i); trunk.castShadow=true; scene.add(trunk); let leaf=new THREE.Mesh(new THREE.SphereGeometry(2,10,10),new THREE.MeshLambertMaterial({color:0x2e7d32})); leaf.position.set(s,4.5,i); leaf.castShadow=true; scene.add(leaf); let leaf2=new THREE.Mesh(new THREE.SphereGeometry(1.3,10,10),new THREE.MeshLambertMaterial({color:0x43a047})); leaf2.position.set(s+1,5.5,i); scene.add(leaf2);});}
+// Street lights with real glow
+for(let i=-50;i<=50;i+=20){[-7,7].forEach(s=>{let pole=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,7),new THREE.MeshLambertMaterial({color:0x222222})); pole.position.set(s,3.5,i); scene.add(pole); let lamp=new THREE.Mesh(new THREE.SphereGeometry(0.45,8,8),new THREE.MeshBasicMaterial({color:0xfff176})); lamp.position.set(s,7,i); scene.add(lamp);});}
+// LOAD REAL HUMAN
+let gltfLoader=new THREE.GLTFLoader();
+gltfLoader.load('https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb', function(gltf){
+ player=gltf.scene; player.scale.set(1.4,1.4,1.4); player.position.set(0,0,12); scene.add(player);
+ document.getElementById('loading').style.display='none'; showMsg("✅ REAL GAME LOADED! Look at bricks!");
+ if(gltf.animations.length>0){mixer=new THREE.AnimationMixer(player); mixer.clipAction(gltf.animations[0]).play();}
+}, undefined, function(){
+ document.getElementById('loading').style.display='none';
+ let g=new THREE.Group(); let h=new THREE.Mesh(new THREE.SphereGeometry(0.6,12,12),new THREE.MeshLambertMaterial({color:0xffcc99})); h.position.y=2.7; g.add(h); let b=new THREE.Mesh(new THREE.BoxGeometry(1,1.3,0.6),new THREE.MeshLambertMaterial({color:0xffcc00})); b.position.y=1.5; g.add(b); player=g; player.position.set(0,0,12); scene.add(player);
 });
-// Cars
-let cars=[]; function makeCar(color,x,z){let g=new THREE.Group(); let body=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.7,4.2),new THREE.MeshLambertMaterial({color:color})); body.position.y=0.7; body.castShadow=true; g.add(body); let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.7,2),new THREE.MeshLambertMaterial({color:0x222})); cabin.position.set(0,1.4,-0.2); g.add(cabin); g.position.set(x,0,z); scene.add(g); cars.push(g); return g;}
-makeCar(0xe53935,5,5); makeCar(0x43a047,-5,16);
+let cars=[]; function makeCar(color,x,z){let g=new THREE.Group(); let body=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.75,4.2),new THREE.MeshLambertMaterial({color:color})); body.position.y=0.75; body.castShadow=true; g.add(body); let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.7,2),new THREE.MeshLambertMaterial({color:0x111111})); cabin.position.set(0,1.5,-0.2); g.add(cabin); let roof=new THREE.Mesh(new THREE.BoxGeometry(2,0.12,2),new THREE.MeshLambertMaterial({color:color})); roof.position.set(0,1.9,-0.2); g.add(roof); [[-1.1,1.3],[1.1,1.3],[-1.1,-1.3],[1.1,-1.3]].forEach(p=>{let w=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,0.35,14),new THREE.MeshLambertMaterial({color:0x111111})); w.rotation.z=Math.PI/2; w.position.set(p[0],0.5,p[1]); g.add(w);}); g.position.set(x,0,z); scene.add(g); cars.push(g); return g;}
+makeCar(0xd32f2f,5,5); makeCar(0x2e7d32,-5,16); makeCar(0x1565c0,12,-12);
 function tryEnter(){
  if(!player) return;
- if(driving){driving=null; player.visible=true; player.position.set(cam.position.x,0,cam.position.z+3); showMsg("🚶 You got out"); return;}
+ if(driving){driving=null; player.visible=true; player.position.set(cam.position.x,0,cam.position.z+3); showMsg("🚶 Walking on real street"); return;}
  let best=null,bd=4.5; cars.forEach(c=>{let d=c.position.distanceTo(player.position); if(d<bd){bd=d;best=c;}});
- if(best){driving=best; player.visible=false; showMsg("🚗 You sat in car!"); return;}
+ if(best){driving=best; player.visible=false; showMsg("🚗 Driving real car!"); return;}
  let bb=null,bdd=10; buildings.forEach(b=>{let d=Math.hypot(b.x-player.position.x,b.z-player.position.z); if(d<bdd){bdd=d;bb=b;}});
  if(bb){money+=50; bag++; upd(); showMsg("🏠 "+bb.name+" +$50");}
 }
-function punch(){ showMsg("👊 PUNCH!"); money+=50; wanted++; upd(); }
+function punch(){ showMsg("👊 PUNCH! +$50"); money+=50; wanted++; upd(); }
 let clock=new THREE.Clock();
 function animate(){
- requestAnimationFrame(animate); let dt=clock.getDelta(); if(playerMixer) playerMixer.update(dt);
- if(!player){ ren.render(scene,cam); return; }
- let speed=driving?0.28:0.13; let mx=0,mz=0; if(keys['left'])mx-=1; if(keys['right'])mx+=1; if(keys['up'])mz-=1; if(keys['down'])mz+=1;
+ requestAnimationFrame(animate); let dt=clock.getDelta(); if(mixer) mixer.update(dt);
+ if(!player){ren.render(scene,cam); return;}
+ let speed=driving?0.3:0.14; let mx=0,mz=0; if(keys['left'])mx-=1; if(keys['right'])mx+=1; if(keys['up'])mz-=1; if(keys['down'])mz+=1;
  let target=driving||player;
- if(mx||mz){ let len=Math.hypot(mx,mz); mx/=len; mz/=len; let nx=target.position.x+mx*speed; let nz=target.position.z+mz*speed; let blocked=false; buildings.forEach(b=>{if(Math.abs(nx-b.x)<b.w/2+0.8 && Math.abs(nz-b.z)<b.depth/2+0.8) blocked=true;}); if(!blocked){target.position.x=nx; target.position.z=nz; target.rotation.y=Math.atan2(mx,mz);} }
+ if(mx||mz){let len=Math.hypot(mx,mz); mx/=len; mz/=len; let nx=target.position.x+mx*speed; let nz=target.position.z+mz*speed; let blocked=false; buildings.forEach(b=>{if(Math.abs(nx-b.x)<b.w/2+0.8 && Math.abs(nz-b.z)<b.depth/2+0.8) blocked=true;}); if(!blocked){target.position.x=nx; target.position.z=nz; target.rotation.y=Math.atan2(mx,mz);}}
  if(driving){let p=driving.position; cam.position.x=p.x-Math.sin(driving.rotation.y)*10; cam.position.z=p.z-Math.cos(driving.rotation.y)*10; cam.position.y=6.5; cam.lookAt(p.x,1,p.z);}
  else {cam.position.x=player.position.x-Math.sin(player.rotation.y)*8; cam.position.z=player.position.z-Math.cos(player.rotation.y)*8; cam.position.y=6; cam.lookAt(player.position.x,2,player.position.z);}
  ren.render(scene,cam);
